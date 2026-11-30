@@ -296,7 +296,7 @@ $currentHtml = $data["html"] ?? "<html><body><h1>New Profile</h1></body></html>"
                 Gamer
             </button>
 
-            <a href="https://youtu.be/w6TYxcs5Qdo?si=rM8UvxIeybZT2U1F"
+            <a href="learn.php"
                target="_blank"
                class="px-3 py-1 bg-blue-600 rounded hover:bg-blue-500 text-sm font-semibold">
                 Learn HTML
@@ -307,15 +307,15 @@ $currentHtml = $data["html"] ?? "<html><body><h1>New Profile</h1></body></html>"
                 📷 Upload Image
             </button>
             <button id="steamBtn"
-                    class="px-3 py-1 bg-blue-800 rounded hover:bg-blue-700 text-sm">
+                class="px-3 py-1 bg-blue-800 rounded hover:bg-blue-700 text-sm">
                 🎮 Add Steam Games
             </button>
             <button id="musicBtn"
-                class="px-3 py-1 bg-pink-600 rounded hover:bg-pink-500 text-sm">
+                    class="px-3 py-1 bg-pink-600 rounded hover:bg-pink-500 text-sm">
                 🎵 Add Apple Music
             </button>
             <button id="spotifyBtn"
-                class="px-3 py-1 bg-green-600 rounded hover:bg-green-500 text-sm">
+                    class="px-3 py-1 bg-green-600 rounded hover:bg-green-500 text-sm">
                 🎵 Add Spotify
             </button>
 
@@ -1072,6 +1072,12 @@ document.addEventListener("click", function startOnInteraction() {
 
             const music = await initMusicKit();
 
+            // Clear any saved Apple Music login from the browser so each
+            // Radius account picks its own Apple ID.
+            if (music.isAuthorized) {
+                try { await music.unauthorize(); } catch (e) {}
+            }
+
             const userToken = await music.authorize();
 
             const res =
@@ -1150,6 +1156,10 @@ document.addEventListener("click", function startOnInteraction() {
                     `HTTP ${res.status}: ${message}`
                 );
 
+            }
+
+            if (musicKitInstance) {
+                try { await musicKitInstance.unauthorize(); } catch (e) {}
             }
 
             currentSnippet = null;
