@@ -82,7 +82,7 @@ if (!isset($_SESSION['userId'])) {
  <a href="https://youtu.be/w6TYxcs5Qdo?si=rM8UvxIeybZT2U1F"
  target="_blank"
  rel="noopener"
- class="px-3 py-1 bg-blue-600 rounded hover:bg-blue-500 text-sm font-semibold">
+ class="inline-flex items-center justify-center px-3 py-1 bg-blue-600 rounded hover:bg-blue-500 text-sm font-semibold">
  Watch the video
  </a>
 

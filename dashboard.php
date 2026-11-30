@@ -298,7 +298,7 @@ $currentHtml = $data["html"] ?? "<html><body><h1>New Profile</h1></body></html>"
 
             <a href="learn.php"
                target="_blank"
-               class="px-3 py-1 bg-blue-600 rounded hover:bg-blue-500 text-sm font-semibold">
+               class="inline-flex items-center justify-center px-3 py-1 bg-blue-600 rounded hover:bg-blue-500 text-sm font-semibold">
                 Learn HTML
             </a>
 
