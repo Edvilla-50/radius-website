@@ -86,7 +86,7 @@ if (!isset($_SESSION['userId'])) {
  Watch the video
  </a>
 
- <a href="dashboard.php"
+ <a href="dashboard.php" onclick="returnToBuilder(event)"
  class="px-3 py-1 bg-green-500 rounded hover:bg-green-400 text-sm font-semibold text-gray-900">
  Back to builder
  </a>
@@ -560,7 +560,7 @@ if (!isset($_SESSION['userId'])) {
 
  <p class="text-sm text-gray-400 mb-4">Open the builder and try what you learned.</p>
 
- <a href="dashboard.php"
+ <a href="dashboard.php" onclick="returnToBuilder(event)"
  class="inline-block px-5 py-2.5 bg-green-500 hover:bg-green-400 text-gray-900 font-bold rounded-lg">
  Back to the builder
  </a>
@@ -572,6 +572,19 @@ if (!isset($_SESSION['userId'])) {
 </div>
 
 <script>
+
+function returnToBuilder(event) {
+ event.preventDefault();
+ window.close();
+
+ // Browsers only allow scripts to close tabs opened by a script.
+ // If closing is blocked, send the user back to the builder instead.
+ window.setTimeout(function () {
+  if (!window.closed) {
+   window.location.href = "dashboard.php";
+  }
+ }, 150);
+}
 
 const LESSONS = [
 
