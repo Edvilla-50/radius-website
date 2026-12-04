@@ -68,5 +68,8 @@ a.secondary:hover { background: rgba(255,255,255,0.25); }
 <a href="suggestions.php" class="secondary">Interest Suggestions</a>
 </div>
 </div>
+<script src="/easter-egg.js" defer></script>
+</body>
+</html>
 </body>
 </html>
