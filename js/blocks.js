@@ -7,16 +7,16 @@
 
   // ---------- allowlists & sanitizers ----------
   const FONTS = {
-    sans: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif',
-    serif: 'Georgia,"Times New Roman",serif',
-    mono: 'ui-monospace,Menlo,Consolas,monospace',
-    display: 'Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif',
-    hand: '"Comic Sans MS","Chalkboard SE",cursive',
-    rounded: 'ui-rounded,"Hiragino Maru Gothic ProN",Quicksand,Nunito,"Segoe UI",sans-serif',
-    elegant: '"Palatino Linotype",Palatino,"Book Antiqua",serif',
-    typewriter: '"Courier New",Courier,monospace'
+    sans: "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",
+    serif: "Georgia,'Times New Roman',serif",
+    mono: "ui-monospace,Menlo,Consolas,monospace",
+    display: "Impact,Haettenschweiler,'Arial Narrow Bold',sans-serif",
+    hand: "'Comic Sans MS','Chalkboard SE',cursive",
+    rounded: "ui-rounded,'Hiragino Maru Gothic ProN',Quicksand,Nunito,'Segoe UI',sans-serif",
+    elegant: "'Palatino Linotype',Palatino,'Book Antiqua',serif",
+    typewriter: "'Courier New',Courier,monospace"
   };
-  const ALIGN = ['left', 'center', 'right'];
+    const ALIGN = ['left', 'center', 'right'];
   const FLEX = { left: 'flex-start', center: 'center', right: 'flex-end' };
   const RE = /<!--radius-blocks:([A-Za-z0-9+\/=]+)-->/;
 
@@ -38,7 +38,14 @@
     lineHeight: { tight: 'Tight', normal: 'Normal', relaxed: 'Roomy' },
     shadow: { none: 'None', soft: 'Soft', strong: 'Strong' },
     shape: { square: 'Square', rounded: 'Rounded', circle: 'Circle' },
-    level: { 1: 'Biggest (H1)', 2: 'Large (H2)', 3: 'Medium (H3)' }
+    level: { 1: 'Biggest (H1)', 2: 'Large (H2)', 3: 'Medium (H3)' },
+    aspect: { original: 'Original', '1:1': 'Square (1:1)', '4:3': 'Landscape (4:3)', '16:9': 'Wide (16:9)', '3:4': 'Portrait (3:4)' },
+    fit: { cover: 'Fill (crop to fit)', contain: 'Show the whole picture' },
+    position: { center: 'Center', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right' },
+    filter: { none: 'None', grayscale: 'Black & white', sepia: 'Sepia', vivid: 'Vivid', faded: 'Faded', blur: 'Soft blur' },
+    showHours: { yes: 'Show', no: 'Hide' }, showCover: { yes: 'Show', no: 'Hide' },
+    showArt: { yes: 'Show', no: 'Hide' }, showPlay: { yes: 'Show', no: 'Hide' },
+    artShape: { rounded: 'Rounded', square: 'Square', circle: 'Circle' }
   };
   const lum = h => {
     h = hex6(h);
@@ -64,7 +71,7 @@
   }
   function bgcss(s) {
     const c1 = C(s.bg), c2 = C(s.bg2), img = cssUrl(s.bgImage);
-    if (img) return 'background-image:url("' + img + '");background-size:cover;background-position:center;background-repeat:no-repeat;' + (c1 ? 'background-color:' + c1 + ';' : '');
+    if (img) return "background-image:url('" + img + "');background-size:cover;background-position:center;background-repeat:no-repeat;" + (c1 ? 'background-color:' + c1 + ';' : '');
     if (c1 && c2) return 'background:linear-gradient(135deg,' + c1 + ',' + c2 + ');';
     return c1 ? 'background:' + c1 + ';' : '';
   }
@@ -81,10 +88,27 @@
   const mar = s => N(s.margin == null || s.margin === '' ? 8 : s.margin, 0, 80);
 
   // ---------- widgets (same output as the existing insert buttons) ----------
-  const W_STEAM = u => `<!-- Radius: Recent Steam Games (auto-updates) -->
-<div id="radius-steam-${u}"
-     style="background:#1a1a2e;border:1px solid #2d2d4e;border-radius:12px;padding:10px 14px;max-width:320px;font-family:sans-serif;">
-  <div style="color:#94a3b8;font-size:11px;letter-spacing:.05em;text-transform:uppercase;">Recently played on Steam</div>
+  function wopts(s, p, accent, label) {
+    const num = (v, d, a, b) => N(v == null || v === '' ? d : v, a, b);
+    const yes = v => (v === 'no' ? 0 : 1);
+    const shape = p.artShape || 'rounded';
+    return {
+      bg: C(s.bg) || '#1a1a2e', fg: C(s.color) || '#e2e8f0', sub: C(s.subColor) || '#94a3b8', accent: C(s.accent) || accent,
+      border: C(s.borderColor) || '#2d2d4e', bw: num(s.border, 1, 0, 8), radius: num(s.radius, 12, 0, 40),
+      width: num(s.width, 320, 200, 600), pad: num(s.padding, 12, 0, 40),
+      font: FONTS[s.font] || 'sans-serif', shadow: shcss(s),
+      label: esc(p.label == null ? label : p.label),
+      art: yes(p.showArt), play: yes(p.showPlay), artSize: num(p.artSize, 44, 28, 96),
+      artRadius: shape === 'circle' ? '50%' : shape === 'square' ? '0' : '8px',
+      count: num(p.count, 3, 1, 5), hours: yes(p.showHours), cover: yes(p.showCover)
+    };
+  }
+  const labelDiv = o => (o.label ? `<div style="color:${o.sub};font-size:11px;letter-spacing:.05em;text-transform:uppercase;">${o.label}</div>` : '');
+  const cardCss = o => `background:${o.bg};border:${o.bw}px solid ${o.border};border-radius:${o.radius}px;padding:${o.pad}px;max-width:${o.width}px;width:100%;box-sizing:border-box;font-family:${o.font};${o.shadow}`;
+
+  const W_STEAM = (u, o) => `<!-- Radius: Recent Steam Games (auto-updates) -->
+<div id="radius-steam-${u}" style="${cardCss(o)}">
+  ${labelDiv(o)}
   <div id="rs-list-${u}"></div>
 </div>
 <script>
@@ -95,24 +119,28 @@
     .then(function(r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); })
     .then(function(games) {
       if (!games || !games.length) { box.style.display = "none"; return; }
-      games.forEach(function(g) {
+      games.slice(0, ${o.count}).forEach(function(g) {
         var row = document.createElement("div");
         row.style.cssText = "display:flex;align-items:center;gap:10px;margin-top:8px;";
-        var img = document.createElement("img");
-        img.src = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg";
-        img.style.cssText = "width:72px;height:34px;border-radius:4px;object-fit:cover;background:#2d2d4e;";
-        img.onerror = function() { img.style.visibility = "hidden"; };
+        if (${o.cover}) {
+          var img = document.createElement("img");
+          img.src = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg";
+          img.style.cssText = "width:72px;height:34px;border-radius:4px;object-fit:cover;background:#2d2d4e;flex:none;";
+          img.onerror = function() { img.style.visibility = "hidden"; };
+          row.appendChild(img);
+        }
         var info = document.createElement("div");
         info.style.cssText = "overflow:hidden;flex:1;";
         var name = document.createElement("div");
         name.textContent = g.name;
-        name.style.cssText = "color:#e2e8f0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
-        var time = document.createElement("div");
-        time.textContent = (Math.round(g.playtime_2weeks / 6) / 10) + " hrs past 2 weeks";
-        time.style.cssText = "color:#94a3b8;font-size:12px;";
+        name.style.cssText = "color:${o.fg};font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
         info.appendChild(name);
-        info.appendChild(time);
-        row.appendChild(img);
+        if (${o.hours}) {
+          var time = document.createElement("div");
+          time.textContent = (Math.round(g.playtime_2weeks / 6) / 10) + " hrs past 2 weeks";
+          time.style.cssText = "color:${o.sub};font-size:12px;";
+          info.appendChild(time);
+        }
         row.appendChild(info);
         list.appendChild(row);
       });
@@ -121,14 +149,16 @@
 })();
 <\/script>`;
 
-  const W_SPOTIFY = u => `<!-- Radius: Spotify Recently Played (auto-updates) -->
-<div id="radius-spotify-${u}"
-     style="display:none;align-items:center;gap:10px;background:#1a1a2e;border:1px solid #2d2d4e;border-radius:12px;padding:10px 14px;max-width:320px;font-family:sans-serif;">
-  <img id="sp-art-${u}" src="" style="width:44px;height:44px;border-radius:6px;object-fit:cover;background:#2d2d4e;">
+  const artImg = (id, o) => `<img id="${id}" src="" alt="" style="width:${o.artSize}px;height:${o.artSize}px;border-radius:${o.artRadius};object-fit:cover;background:#2d2d4e;flex:none;${o.art ? '' : 'display:none;'}">`;
+
+  const W_SPOTIFY = (u, o) => `<!-- Radius: Spotify Recently Played (auto-updates) -->
+<div id="radius-spotify-${u}" style="display:none;align-items:center;gap:10px;${cardCss(o)}">
+  ${artImg('sp-art-' + u, o)}
   <div style="overflow:hidden;flex:1;">
-    <div id="sp-track-${u}" style="color:#e2e8f0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-    <div id="sp-artist-${u}" style="color:#94a3b8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-    <a id="sp-link-${u}" href="#" target="_blank" rel="noopener" style="color:#1db954;font-size:11px;text-decoration:none;">Open in Spotify</a>
+    ${labelDiv(o)}
+    <div id="sp-track-${u}" style="color:${o.fg};font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <div id="sp-artist-${u}" style="color:${o.sub};font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <a id="sp-link-${u}" href="#" target="_blank" rel="noopener" style="color:${o.accent};font-size:11px;text-decoration:none;">Open in Spotify</a>
   </div>
 </div>
 <script>
@@ -157,15 +187,15 @@
 })();
 <\/script>`;
 
-  const W_MUSIC = u => `<!-- Radius: Recently Played (auto-updates) -->
-<div id="radius-recently-played-${u}" data-user-id="${u}"
-     style="display:flex;align-items:center;gap:10px;background:#1a1a2e;border:1px solid #2d2d4e;border-radius:12px;padding:10px 14px;max-width:320px;font-family:sans-serif;">
-  <img id="rp-art-${u}" src="" style="width:44px;height:44px;border-radius:6px;object-fit:cover;background:#2d2d4e;">
+  const W_MUSIC = (u, o) => `<!-- Radius: Recently Played (auto-updates) -->
+<div id="radius-recently-played-${u}" data-user-id="${u}" style="display:flex;align-items:center;gap:10px;${cardCss(o)}">
+  ${artImg('rp-art-' + u, o)}
   <div style="overflow:hidden;flex:1;">
-    <div id="rp-track-${u}" style="color:#e2e8f0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Loading...</div>
-    <div id="rp-artist-${u}" style="color:#94a3b8;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    ${labelDiv(o)}
+    <div id="rp-track-${u}" style="color:${o.fg};font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Loading...</div>
+    <div id="rp-artist-${u}" style="color:${o.sub};font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
   </div>
-  <button id="rp-play-${u}" style="background:#4ade80;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:none;">▶</button>
+  <button id="rp-play-${u}" style="background:${o.accent};color:#0f172a;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:none;" aria-label="Play preview">▶</button>
 </div>
 <audio id="rp-audio-${u}"></audio>
 <script>
@@ -174,6 +204,7 @@
   var audio = document.getElementById("rp-audio-${u}");
   var playing = false;
   var currentPreviewUrl = "";
+  var PLAY = ${o.play};
   function loadRecentlyPlayed() {
     fetch("https://www.radius-create.com/music-proxy.php?id=${u}&t=" + Date.now(), { cache: "no-store" })
     .then(function(r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); })
@@ -183,7 +214,7 @@
       document.getElementById("rp-track-${u}").textContent = data.trackName;
       document.getElementById("rp-artist-${u}").textContent = data.artistName || "";
       var newPreviewUrl = data.previewUrl || "";
-      if (newPreviewUrl) {
+      if (newPreviewUrl && PLAY) {
         btn.style.display = "block";
         if (playing && currentPreviewUrl !== newPreviewUrl) {
           audio.pause();
@@ -219,15 +250,15 @@
   const MAKERS = {
     heading: () => ({ type: 'heading', props: { text: 'My heading', level: 2 }, style: { fontSize: 32, fontWeight: 700, align: 'left' } }),
     text: () => ({ type: 'text', props: { text: 'Write something about yourself.' }, style: { fontSize: 16, align: 'left' } }),
-    image: () => ({ type: 'image', props: { src: '', alt: '', width: 100 }, style: { align: 'center', shape: 'square' } }),
+    image: () => ({ type: 'image', props: { src: '', alt: '', width: 100 }, style: { align: 'center', shape: 'square', aspect: 'original', fit: 'cover', filter: 'none', shadow: 'none' } }),
     button: () => ({ type: 'button', props: { text: 'Visit my site', href: 'https://' }, style: { bg: '#22c55e', color: '#0f172a', fontSize: 15, fontWeight: 600, padding: 10, radius: 8, align: 'left' } }),
     row: () => ({ type: 'box', props: { direction: 'row', gap: 12 }, style: { padding: 0 }, children: [] }),
     box: () => ({ type: 'box', props: { direction: 'column', gap: 8 }, style: { bg: '#1f2937', padding: 16, radius: 12 }, children: [] }),
     divider: () => ({ type: 'divider', props: { thickness: 1 }, style: { color: '#374151' } }),
     spacer: () => ({ type: 'spacer', props: { height: 24 }, style: {} }),
-    steam: () => ({ type: 'steam', props: {}, style: { align: 'left' } }),
-    spotify: () => ({ type: 'spotify', props: {}, style: { align: 'left' } }),
-    music: () => ({ type: 'music', props: {}, style: { align: 'left' } })
+    steam: () => ({ type: 'steam', props: { label: 'Recently played on Steam', count: 3, showCover: 'yes', showHours: 'yes' }, style: { align: 'left', radius: 12 } }),
+    spotify: () => ({ type: 'spotify', props: { label: '', showArt: 'yes', artShape: 'rounded', artSize: 44 }, style: { align: 'left', radius: 12 } }),
+    music: () => ({ type: 'music', props: { label: '', showArt: 'yes', artShape: 'rounded', artSize: 44, showPlay: 'yes' }, style: { align: 'left', radius: 12 } })
   };
   const PALETTE = [['heading', 'Heading'], ['text', 'Text'], ['image', 'Image'], ['button', 'Button'], ['row', 'Row'], ['box', 'Box'], ['divider', 'Divider'], ['spacer', 'Spacer'], ['steam', 'Steam'], ['spotify', 'Spotify'], ['music', 'Apple Music']];
 
@@ -251,16 +282,63 @@
     { s: 'style', k: 'shadow', l: 'Shadow', t: 'select', o: ['none', 'soft', 'strong'] },
     { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }
   ];
-  const fWidget = [{ s: 'style', k: 'align', l: 'Align', t: 'select', o: ALIGN }, { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }];
+  const fCard = [
+    { s: 'style', k: 'bg', l: 'Card color', t: 'color' },
+    { s: 'style', k: 'color', l: 'Title text color', t: 'color' },
+    { s: 'style', k: 'subColor', l: 'Smaller text color', t: 'color' },
+    { s: 'style', k: 'borderColor', l: 'Border color', t: 'color' },
+    { s: 'style', k: 'border', l: 'Border width', t: 'num', min: 0, max: 8 },
+    { s: 'style', k: 'radius', l: 'Rounded corners', t: 'num', min: 0, max: 40 },
+    { s: 'style', k: 'width', l: 'Card width (px)', t: 'num', min: 200, max: 600 },
+    { s: 'style', k: 'padding', l: 'Inner spacing', t: 'num', min: 0, max: 40 },
+    { s: 'style', k: 'shadow', l: 'Shadow', t: 'select', o: ['none', 'soft', 'strong'] },
+    { s: 'style', k: 'font', l: 'Font', t: 'select', o: Object.keys(FONTS) },
+    { s: 'style', k: 'align', l: 'Align', t: 'select', o: ALIGN },
+    { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }
+  ];
+  const fAccent = { s: 'style', k: 'accent', l: 'Accent color (button / link)', t: 'color' };
+  const fArt = [
+    { s: 'props', k: 'label', l: 'Heading above the track (optional)', t: 'text' },
+    { s: 'props', k: 'showArt', l: 'Album art', t: 'select', o: ['yes', 'no'] },
+    { s: 'props', k: 'artShape', l: 'Album art shape', t: 'select', o: ['rounded', 'square', 'circle'] },
+    { s: 'props', k: 'artSize', l: 'Album art size (px)', t: 'num', min: 28, max: 96 }
+  ];
   const FIELDS = {
     heading: [{ s: 'props', k: 'text', l: 'Text', t: 'area' }, { s: 'props', k: 'level', l: 'Level', t: 'select', o: ['1', '2', '3'] }, ...fText, ...fBox],
     text: [{ s: 'props', k: 'text', l: 'Text', t: 'area' }, ...fText, ...fBox],
-    image: [{ s: 'props', k: 'src', l: 'Picture', t: 'image' }, { s: 'props', k: 'alt', l: 'Description (for screen readers)', t: 'text' }, { s: 'props', k: 'width', l: 'Width (%)', t: 'num', min: 5, max: 100 }, { s: 'style', k: 'align', l: 'Align', t: 'select', o: ALIGN }, { s: 'style', k: 'shape', l: 'Shape', t: 'select', o: ['square', 'rounded', 'circle'] }, { s: 'style', k: 'shadow', l: 'Shadow', t: 'select', o: ['none', 'soft', 'strong'] }, { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }],
+    image: [
+      { s: 'props', k: 'src', l: 'Picture', t: 'image' },
+      { s: 'props', k: 'alt', l: 'Description (for screen readers)', t: 'text' },
+      { s: 'props', k: 'caption', l: 'Caption (optional)', t: 'text' },
+      { s: 'props', k: 'link', l: 'Link when clicked (optional)', t: 'text' },
+      { s: 'props', k: 'width', l: 'Width (%)', t: 'num', min: 5, max: 100 },
+      { s: 'style', k: 'shape', l: 'Shape', t: 'select', o: ['square', 'rounded', 'circle'] },
+      { s: 'style', k: 'aspect', l: 'Crop to ratio', t: 'select', o: ['original', '1:1', '4:3', '16:9', '3:4'] },
+      { s: 'style', k: 'fit', l: 'When cropped', t: 'select', o: ['cover', 'contain'] },
+      { s: 'style', k: 'position', l: 'Keep this part in view', t: 'select', o: ['center', 'top', 'bottom', 'left', 'right'] },
+      { s: 'style', k: 'filter', l: 'Filter', t: 'select', o: ['none', 'grayscale', 'sepia', 'vivid', 'faded', 'blur'] },
+      { s: 'style', k: 'opacity', l: 'Opacity (%)', t: 'num', min: 10, max: 100 },
+      { s: 'style', k: 'rotate', l: 'Tilt (degrees)', t: 'num', min: -15, max: 15 },
+      { s: 'style', k: 'border', l: 'Border width', t: 'num', min: 0, max: 12 },
+      { s: 'style', k: 'borderColor', l: 'Border color', t: 'color' },
+      { s: 'style', k: 'shadow', l: 'Shadow', t: 'select', o: ['none', 'soft', 'strong'] },
+      { s: 'style', k: 'captionColor', l: 'Caption color', t: 'color' },
+      { s: 'style', k: 'align', l: 'Align', t: 'select', o: ALIGN },
+      { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }
+    ],
     button: [{ s: 'props', k: 'text', l: 'Label', t: 'text' }, { s: 'props', k: 'href', l: 'Link', t: 'text' }, { s: 'style', k: 'bg', l: 'Button color', t: 'color' }, { s: 'style', k: 'color', l: 'Text color', t: 'color' }, { s: 'style', k: 'font', l: 'Font', t: 'select', o: Object.keys(FONTS) }, { s: 'style', k: 'fontSize', l: 'Size', t: 'num', min: 8, max: 96 }, { s: 'style', k: 'fontWeight', l: 'Weight', t: 'select', o: ['400', '600', '700', '800'] }, { s: 'style', k: 'padding', l: 'Padding', t: 'num', min: 0, max: 80 }, { s: 'style', k: 'radius', l: 'Rounded corners', t: 'num', min: 0, max: 60 }, { s: 'style', k: 'align', l: 'Align', t: 'select', o: ALIGN }, { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }],
     box: [{ s: 'props', k: 'direction', l: 'Layout', t: 'select', o: ['column', 'row'] }, { s: 'props', k: 'gap', l: 'Gap between items', t: 'num', min: 0, max: 80 }, { s: 'style', k: 'font', l: 'Font', t: 'select', o: Object.keys(FONTS) }, { s: 'style', k: 'color', l: 'Text color', t: 'color' }, ...fBox],
     divider: [{ s: 'props', k: 'thickness', l: 'Thickness', t: 'num', min: 1, max: 12 }, { s: 'style', k: 'color', l: 'Color', t: 'color' }, { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }],
     spacer: [{ s: 'props', k: 'height', l: 'Height', t: 'num', min: 4, max: 200 }],
-    steam: fWidget, spotify: fWidget, music: fWidget
+    steam: [
+      { s: 'props', k: 'label', l: 'Heading', t: 'text' },
+      { s: 'props', k: 'count', l: 'Number of games', t: 'num', min: 1, max: 5 },
+      { s: 'props', k: 'showCover', l: 'Game cover images', t: 'select', o: ['yes', 'no'] },
+      { s: 'props', k: 'showHours', l: 'Hours played', t: 'select', o: ['yes', 'no'] },
+      ...fCard
+    ],
+    spotify: [...fArt, fAccent, ...fCard],
+    music: [...fArt, { s: 'props', k: 'showPlay', l: 'Preview play button', t: 'select', o: ['yes', 'no'] }, fAccent, ...fCard]
   };
   const PAGE_FIELDS = [
     { k: 'bg', l: 'Background color', t: 'color' }, { k: 'bg2', l: 'Fade to (gradient)', t: 'color' }, { k: 'bgImage', l: 'Background image', t: 'image' }, { k: 'color', l: 'Text color', t: 'color' },
@@ -319,10 +397,26 @@
       case 'image': {
         const src = imgUrl(p.src);
         if (!src) return '';
+        const al = ALIGN.includes(s.align) ? s.align : 'center';
         const shape = s.shape || '';
         const br = shape === 'circle' ? '50%' : shape === 'rounded' ? '16px' : N(s.radius, 0, 60) + 'px';
-        const sq = shape === 'circle' ? 'aspect-ratio:1/1;object-fit:cover;' : '';
-        return `<div style="text-align:${ALIGN.includes(s.align) ? s.align : 'center'};margin:${mar(s)}px 0;"><img src="${esc(src)}" alt="${esc(p.alt)}" style="max-width:100%;width:${N(p.width || 100, 5, 100)}%;height:auto;border-radius:${br};${sq}${shcss(s)}"></div>`;
+        const AR = { '1:1': '1/1', '4:3': '4/3', '16:9': '16/9', '3:4': '3/4' };
+        const FILT = { grayscale: 'grayscale(1)', sepia: 'sepia(.8)', vivid: 'saturate(1.5) contrast(1.1)', faded: 'contrast(.85) brightness(1.1) saturate(.8)', blur: 'blur(2px)' };
+        const ar = shape === 'circle' ? '1/1' : AR[s.aspect];
+        let st = 'display:block;width:100%;height:auto;max-width:100%;border-radius:' + br + ';';
+        if (ar) st += 'aspect-ratio:' + ar + ';object-fit:' + (s.fit === 'contain' ? 'contain' : 'cover') + ';';
+        if (ar && ['top', 'bottom', 'left', 'right'].includes(s.position)) st += 'object-position:' + s.position + ';';
+        if (FILT[s.filter]) st += 'filter:' + FILT[s.filter] + ';';
+        if (s.opacity != null && s.opacity !== '' && N(s.opacity, 10, 100) < 100) st += 'opacity:' + (N(s.opacity, 10, 100) / 100) + ';';
+        if (s.rotate) st += 'transform:rotate(' + N(s.rotate, -15, 15) + 'deg);';
+        if (s.border) st += 'border:' + N(s.border, 0, 12) + 'px solid ' + (C(s.borderColor) || '#ffffff') + ';box-sizing:border-box;';
+        st += shcss(s);
+        let img = `<img src="${esc(src)}" alt="${esc(p.alt)}" style="${st}">`;
+        const href = url(p.link);
+        if (href) img = `<a href="${esc(href)}" target="_blank" rel="noopener" style="display:block;">${img}</a>`;
+        const cap = String(p.caption || '').trim()
+          ? `<div style="margin-top:6px;font-size:13px;text-align:${al};${C(s.captionColor) ? 'color:' + s.captionColor + ';' : 'opacity:.75;'}">${multi(p.caption)}</div>` : '';
+        return `<div style="text-align:${al};margin:${mar(s)}px 0;"><div style="display:inline-block;width:${N(p.width || 100, 5, 100)}%;max-width:100%;vertical-align:top;text-align:${al};">${img}${cap}</div></div>`;
       }
       case 'button': {
         const pad = N(s.padding == null ? 10 : s.padding, 0, 80);
@@ -339,7 +433,10 @@
       case 'spacer':
         return `<div style="height:${N(p.height || 24, 4, 200)}px;"></div>`;
       case 'steam': case 'spotify': case 'music': {
-        const w = { steam: W_STEAM, spotify: W_SPOTIFY, music: W_MUSIC }[b.type](Number(window.USER_ID || (typeof USER_ID !== 'undefined' ? USER_ID : 0)));
+        const uid = Number(window.USER_ID || (typeof USER_ID !== 'undefined' ? USER_ID : 0));
+        const o = b.type === 'steam' ? wopts(s, p, '#4ade80', 'Recently played on Steam')
+          : b.type === 'spotify' ? wopts(s, p, '#1db954', '') : wopts(s, p, '#4ade80', '');
+        const w = { steam: W_STEAM, spotify: W_SPOTIFY, music: W_MUSIC }[b.type](uid, o);
         return `<div style="display:flex;justify-content:${FLEX[s.align] || 'flex-start'};margin:${mar(s)}px 0;">\n${w}\n</div>`;
       }
     }
@@ -598,9 +695,22 @@ ${root.children.map(renderBlock).join('\n')}
     return wrap;
   }
 
+  async function shrink(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
+    let bmp; try { bmp = await createImageBitmap(file); } catch (e) { return file; }
+    const sc = Math.min(1, 1920 / Math.max(bmp.width, bmp.height));
+    if (sc === 1 && file.size <= 2 * 1024 * 1024) { if (bmp.close) bmp.close(); return file; }
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); if (bmp.close) bmp.close();
+    const blob = await new Promise(r => c.toBlob(r, file.type, 0.88));
+    return blob && blob.size < file.size ? new File([blob], file.name, { type: file.type }) : file;
+  }
+
   async function uploadImage(file) {
     if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file.');
-    if (file.size > 5 * 1024 * 1024) throw new Error('That image is over 5 MB.');
+    if (file.size > 25 * 1024 * 1024) throw new Error('That image is over 25 MB.');
+    file = await shrink(file);
+    if (file.size > 5 * 1024 * 1024) throw new Error('That image is still over 5 MB after resizing. Try a smaller one.');
     const fd = new FormData(); fd.append('photo', file);
     const res = await fetch('api/upload_photo.php', { method: 'POST', body: fd });
     let data = {}; try { data = await res.json(); } catch (e) {}
@@ -614,7 +724,7 @@ ${root.children.map(renderBlock).join('\n')}
     const thumb = el('img', 'rb-thumb'); thumb.alt = '';
     const file = el('input'); file.type = 'file'; file.accept = 'image/*'; file.style.display = 'none';
     const pickBtn = el('button', 'rb-btn', 'Choose a picture…'); pickBtn.type = 'button';
-    const tip = el('div', 'rb-hint', 'or drop an image here (JPG, PNG, WEBP, GIF, up to 5 MB)');
+    const tip = el('div', 'rb-hint', 'or drop an image here. Big photos are resized for you.');
     const link = el('input'); link.type = 'text'; link.placeholder = '…or paste an image link'; link.setAttribute('aria-label', d.l + ' link');
     const rem = el('button', 'rb-x', 'Remove picture'); rem.type = 'button';
     const msg = el('div', 'rb-hint'); msg.setAttribute('role', 'status');
@@ -718,6 +828,13 @@ ${root.children.map(renderBlock).join('\n')}
         const need = (b.type === 'heading' || N(b.style.fontSize, 0, 200) >= 24) ? 3 : 4.5;
         const r = ratio(e.fg, e.bg);
         return r < need ? 'Low contrast (' + r.toFixed(1) + ':1, aim for ' + need + ':1). Text may be hard to read. Try a lighter or darker color.' : '';
+      });
+    }
+    if (b.type === 'steam' || b.type === 'spotify' || b.type === 'music') {
+      addWarn(() => {
+        const bg = C(b.style.bg) || '#1a1a2e';
+        const r = Math.min(ratio(C(b.style.color) || '#e2e8f0', bg), ratio(C(b.style.subColor) || '#94a3b8', bg));
+        return r < 4.5 ? 'Low contrast (' + r.toFixed(1) + ':1). The card text may be hard to read. Try a lighter or darker color.' : '';
       });
     }
     if (b.type === 'image') {
