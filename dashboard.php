@@ -1819,6 +1819,7 @@ document.addEventListener("click", function startOnInteraction() {
 </script>
 
 <script src="js/editor.js"></script>
+<script src="js/blocks.js"></script>
 
 </body>
 
