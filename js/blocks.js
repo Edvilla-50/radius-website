@@ -1,3 +1,7 @@
+
+
+
+
 /* Radius block builder.
    Drop-in: add <script src="js/blocks.js"></script> after <script src="js/editor.js"></script>.
    Blocks are the source of truth; the HTML is generated into the CodeMirror editor,
@@ -30,6 +34,8 @@
   const LH = { tight: 1.2, normal: 1.5, relaxed: 1.8 };
   const SHADOWS = { soft: '0 4px 14px rgba(0,0,0,.25)', strong: '0 10px 30px rgba(0,0,0,.45)' };
   const OPT_LABELS = {
+    bgSize: { cover: 'Fill page', contain: 'Fit whole image', auto: 'Original size' },
+    bgRepeat: { 'no-repeat': 'Do not repeat', repeat: 'Tile', 'repeat-x': 'Repeat horizontally', 'repeat-y': 'Repeat vertically' },
     font: { sans: 'Clean (system)', rounded: 'Rounded', serif: 'Serif (Georgia)', elegant: 'Elegant serif', mono: 'Monospace', typewriter: 'Typewriter', display: 'Bold display', hand: 'Handwritten' },
     fontWeight: { 400: 'Regular', 600: 'Semi-bold', 700: 'Bold', 800: 'Extra bold' },
     align: { left: 'Left', center: 'Center', right: 'Right' },
@@ -71,7 +77,12 @@
   }
   function bgcss(s) {
     const c1 = C(s.bg), c2 = C(s.bg2), img = cssUrl(s.bgImage);
-    if (img) return "background-image:url('" + img + "');background-size:cover;background-position:center;background-repeat:no-repeat;" + (c1 ? 'background-color:' + c1 + ';' : '');
+    if (img) {
+      const size = ['cover', 'contain', 'auto'].includes(s.bgSize) ? s.bgSize : 'cover';
+      const pos = ['center', 'top', 'bottom', 'left', 'right'].includes(s.bgPosition) ? s.bgPosition : 'center';
+      const repeat = ['no-repeat', 'repeat', 'repeat-x', 'repeat-y'].includes(s.bgRepeat) ? s.bgRepeat : 'no-repeat';
+      return "background-image:url('" + img + "');background-size:" + size + ';background-position:' + pos + ';background-repeat:' + repeat + ';' + (c1 ? 'background-color:' + c1 + ';' : '');
+    }
     if (c1 && c2) return 'background:linear-gradient(135deg,' + c1 + ',' + c2 + ');';
     return c1 ? 'background:' + c1 + ';' : '';
   }
@@ -93,7 +104,7 @@
     const yes = v => (v === 'no' ? 0 : 1);
     const shape = p.artShape || 'rounded';
     return {
-      bg: C(s.bg) || '#1a1a2e', fg: C(s.color) || '#e2e8f0', sub: C(s.subColor) || '#94a3b8', accent: C(s.accent) || accent,
+      background: bgcss({...s, bg: C(s.bg) || '#1a1a2e'}), opacity: num(s.cardOpacity,100,10,100)/100, gap: num(s.gap,10,0,40), direction: s.layout === 'column' ? 'column' : 'row', titleSize: num(s.titleSize,13,8,36), subSize: num(s.subSize,12,8,30), coverWidth: num(p.coverWidth,72,30,180), coverHeight: num(p.coverHeight,34,20,120), showLink: yes(p.showLink), linkText: esc(p.linkText || 'Open in Spotify'), bg: C(s.bg) || '#1a1a2e', fg: C(s.color) || '#e2e8f0', sub: C(s.subColor) || '#94a3b8', accent: C(s.accent) || accent,
       border: C(s.borderColor) || '#2d2d4e', bw: num(s.border, 1, 0, 8), radius: num(s.radius, 12, 0, 40),
       width: num(s.width, 320, 200, 600), pad: num(s.padding, 12, 0, 40),
       font: FONTS[s.font] || 'sans-serif', shadow: shcss(s),
@@ -104,9 +115,9 @@
     };
   }
   const labelDiv = o => (o.label ? `<div style="color:${o.sub};font-size:11px;letter-spacing:.05em;text-transform:uppercase;">${o.label}</div>` : '');
-  const cardCss = o => `background:${o.bg};border:${o.bw}px solid ${o.border};border-radius:${o.radius}px;padding:${o.pad}px;max-width:${o.width}px;width:100%;box-sizing:border-box;font-family:${o.font};${o.shadow}`;
+  const cardCss = o => `${esc(o.background)}opacity:${o.opacity};border:${o.bw}px solid ${o.border};border-radius:${o.radius}px;padding:${o.pad}px;max-width:${o.width}px;width:100%;box-sizing:border-box;font-family:${o.font};${o.shadow}`;
 
-  const W_STEAM = (u, o) => `<!-- Radius: Recent Steam Games (auto-updates) -->
+  const W_STEAM = (u, o, account = u) => `<!-- Radius: Recent Steam Games (auto-updates) -->
 <div id="radius-steam-${u}" style="${cardCss(o)}">
   ${labelDiv(o)}
   <div id="rs-list-${u}"></div>
@@ -115,17 +126,17 @@
 (function() {
   var box = document.getElementById("radius-steam-${u}");
   var list = document.getElementById("rs-list-${u}");
-  fetch("https://www.radius-create.com/steam-proxy.php?id=${u}", { cache: "no-store" })
+  fetch("https://www.radius-create.com/steam-proxy.php?id=${account}", { cache: "no-store" })
     .then(function(r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); })
     .then(function(games) {
       if (!games || !games.length) { box.style.display = "none"; return; }
       games.slice(0, ${o.count}).forEach(function(g) {
         var row = document.createElement("div");
-        row.style.cssText = "display:flex;align-items:center;gap:10px;margin-top:8px;";
+        row.style.cssText = "display:flex;align-items:center;gap:${o.gap}px;margin-top:${o.gap}px;";
         if (${o.cover}) {
           var img = document.createElement("img");
           img.src = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + g.appid + "/header.jpg";
-          img.style.cssText = "width:72px;height:34px;border-radius:4px;object-fit:cover;background:#2d2d4e;flex:none;";
+          img.style.cssText = "width:${o.coverWidth}px;height:${o.coverHeight}px;border-radius:4px;object-fit:cover;background:#2d2d4e;flex:none;";
           img.onerror = function() { img.style.visibility = "hidden"; };
           row.appendChild(img);
         }
@@ -133,12 +144,12 @@
         info.style.cssText = "overflow:hidden;flex:1;";
         var name = document.createElement("div");
         name.textContent = g.name;
-        name.style.cssText = "color:${o.fg};font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+        name.style.cssText = "color:${o.fg};font-size:${o.titleSize}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
         info.appendChild(name);
         if (${o.hours}) {
           var time = document.createElement("div");
           time.textContent = (Math.round(g.playtime_2weeks / 6) / 10) + " hrs past 2 weeks";
-          time.style.cssText = "color:${o.sub};font-size:12px;";
+          time.style.cssText = "color:${o.sub};font-size:${o.subSize}px;";
           info.appendChild(time);
         }
         row.appendChild(info);
@@ -151,21 +162,21 @@
 
   const artImg = (id, o) => `<img id="${id}" src="" alt="" style="width:${o.artSize}px;height:${o.artSize}px;border-radius:${o.artRadius};object-fit:cover;background:#2d2d4e;flex:none;${o.art ? '' : 'display:none;'}">`;
 
-  const W_SPOTIFY = (u, o) => `<!-- Radius: Spotify Recently Played (auto-updates) -->
-<div id="radius-spotify-${u}" style="display:none;align-items:center;gap:10px;${cardCss(o)}">
+  const W_SPOTIFY = (u, o, account = u) => `<!-- Radius: Spotify Recently Played (auto-updates) -->
+<div id="radius-spotify-${u}" style="display:none;align-items:center;flex-direction:${o.direction};gap:${o.gap}px;${cardCss(o)}">
   ${artImg('sp-art-' + u, o)}
   <div style="overflow:hidden;flex:1;">
     ${labelDiv(o)}
-    <div id="sp-track-${u}" style="color:${o.fg};font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-    <div id="sp-artist-${u}" style="color:${o.sub};font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
-    <a id="sp-link-${u}" href="#" target="_blank" rel="noopener" style="color:${o.accent};font-size:11px;text-decoration:none;">Open in Spotify</a>
+    <div id="sp-track-${u}" style="color:${o.fg};font-size:${o.titleSize}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <div id="sp-artist-${u}" style="color:${o.sub};font-size:${o.subSize}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <a id="sp-link-${u}" href="#" target="_blank" rel="noopener" style="color:${o.accent};font-size:11px;text-decoration:none;${o.showLink ? "" : "display:none;"}">${o.linkText}</a>
   </div>
 </div>
 <script>
 (function() {
   var box = document.getElementById("radius-spotify-${u}");
   function load() {
-    fetch("https://www.radius-create.com/spotify-proxy.php?id=${u}&t=" + Date.now(), { cache: "no-store" })
+    fetch("https://www.radius-create.com/spotify-proxy.php?id=${account}&t=" + Date.now(), { cache: "no-store" })
     .then(function(r) {
       if (r.status === 204) { box.style.display = "none"; return null; }
       if (!r.ok) { return null; }
@@ -187,13 +198,13 @@
 })();
 <\/script>`;
 
-  const W_MUSIC = (u, o) => `<!-- Radius: Recently Played (auto-updates) -->
-<div id="radius-recently-played-${u}" data-user-id="${u}" style="display:flex;align-items:center;gap:10px;${cardCss(o)}">
+  const W_MUSIC = (u, o, account = u) => `<!-- Radius: Recently Played (auto-updates) -->
+<div id="radius-recently-played-${u}" data-user-id="${account}" style="display:flex;align-items:center;flex-direction:${o.direction};gap:${o.gap}px;${cardCss(o)}">
   ${artImg('rp-art-' + u, o)}
   <div style="overflow:hidden;flex:1;">
     ${labelDiv(o)}
-    <div id="rp-track-${u}" style="color:${o.fg};font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Loading...</div>
-    <div id="rp-artist-${u}" style="color:${o.sub};font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    <div id="rp-track-${u}" style="color:${o.fg};font-size:${o.titleSize}px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Loading...</div>
+    <div id="rp-artist-${u}" style="color:${o.sub};font-size:${o.subSize}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
   </div>
   <button id="rp-play-${u}" style="background:${o.accent};color:#0f172a;border:none;border-radius:50%;width:32px;height:32px;cursor:pointer;display:none;" aria-label="Play preview">▶</button>
 </div>
@@ -206,7 +217,7 @@
   var currentPreviewUrl = "";
   var PLAY = ${o.play};
   function loadRecentlyPlayed() {
-    fetch("https://www.radius-create.com/music-proxy.php?id=${u}&t=" + Date.now(), { cache: "no-store" })
+    fetch("https://www.radius-create.com/music-proxy.php?id=${account}&t=" + Date.now(), { cache: "no-store" })
     .then(function(r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); })
     .then(function(data) {
       if (!data || !data.trackName) { return; }
@@ -282,7 +293,16 @@
     { s: 'style', k: 'shadow', l: 'Shadow', t: 'select', o: ['none', 'soft', 'strong'] },
     { s: 'style', k: 'margin', l: 'Space above/below', t: 'num', min: 0, max: 80 }
   ];
+  const fSurface = [
+    { s: 'style', k: 'bg2', l: 'Gradient ending color', t: 'color' },
+    { s: 'style', k: 'bgImage', l: 'Background image', t: 'image' },
+    { s: 'style', k: 'cardOpacity', l: 'Block opacity (%)', t: 'num', min: 10, max: 100 }
+  ];
   const fCard = [
+    ...fSurface,
+    { s: 'style', k: 'gap', l: 'Item spacing', t: 'num', min: 0, max: 40 },
+    { s: 'style', k: 'titleSize', l: 'Title size', t: 'num', min: 8, max: 36 },
+    { s: 'style', k: 'subSize', l: 'Subtitle size', t: 'num', min: 8, max: 30 },
     { s: 'style', k: 'bg', l: 'Card color', t: 'color' },
     { s: 'style', k: 'color', l: 'Title text color', t: 'color' },
     { s: 'style', k: 'subColor', l: 'Smaller text color', t: 'color' },
@@ -298,6 +318,7 @@
   ];
   const fAccent = { s: 'style', k: 'accent', l: 'Accent color (button / link)', t: 'color' };
   const fArt = [
+    { s: 'style', k: 'layout', l: 'Widget layout', t: 'select', o: ['row', 'column'] },
     { s: 'props', k: 'label', l: 'Heading above the track (optional)', t: 'text' },
     { s: 'props', k: 'showArt', l: 'Album art', t: 'select', o: ['yes', 'no'] },
     { s: 'props', k: 'artShape', l: 'Album art shape', t: 'select', o: ['rounded', 'square', 'circle'] },
@@ -307,6 +328,12 @@
     heading: [{ s: 'props', k: 'text', l: 'Text', t: 'area' }, { s: 'props', k: 'level', l: 'Level', t: 'select', o: ['1', '2', '3'] }, ...fText, ...fBox],
     text: [{ s: 'props', k: 'text', l: 'Text', t: 'area' }, ...fText, ...fBox],
     image: [
+      { s: 'style', k: 'bg', l: 'Block background', t: 'color' },
+      ...fSurface,
+      { s: 'style', k: 'padding', l: 'Inner spacing', t: 'num', min: 0, max: 80 },
+      { s: 'style', k: 'radius', l: 'Custom corner radius', t: 'num', min: 0, max: 60 },
+      { s: 'style', k: 'font', l: 'Caption font', t: 'select', o: Object.keys(FONTS) },
+      { s: 'style', k: 'captionSize', l: 'Caption size', t: 'num', min: 8, max: 36 },
       { s: 'props', k: 'src', l: 'Picture', t: 'image' },
       { s: 'props', k: 'alt', l: 'Description (for screen readers)', t: 'text' },
       { s: 'props', k: 'caption', l: 'Caption (optional)', t: 'text' },
@@ -335,13 +362,18 @@
       { s: 'props', k: 'count', l: 'Number of games', t: 'num', min: 1, max: 5 },
       { s: 'props', k: 'showCover', l: 'Game cover images', t: 'select', o: ['yes', 'no'] },
       { s: 'props', k: 'showHours', l: 'Hours played', t: 'select', o: ['yes', 'no'] },
+      { s: 'props', k: 'coverWidth', l: 'Cover width', t: 'num', min: 30, max: 180 },
+      { s: 'props', k: 'coverHeight', l: 'Cover height', t: 'num', min: 20, max: 120 },
       ...fCard
     ],
-    spotify: [...fArt, fAccent, ...fCard],
+    spotify: [...fArt, { s: 'props', k: 'showLink', l: 'Spotify link', t: 'select', o: ['yes','no'] }, { s: 'props', k: 'linkText', l: 'Link text', t: 'text' }, fAccent, ...fCard],
     music: [...fArt, { s: 'props', k: 'showPlay', l: 'Preview play button', t: 'select', o: ['yes', 'no'] }, fAccent, ...fCard]
   };
   const PAGE_FIELDS = [
     { k: 'bg', l: 'Background color', t: 'color' }, { k: 'bg2', l: 'Fade to (gradient)', t: 'color' }, { k: 'bgImage', l: 'Background image', t: 'image' }, { k: 'color', l: 'Text color', t: 'color' },
+    { k: 'bgSize', l: 'Image size', t: 'select', o: ['cover', 'contain', 'auto'] },
+    { k: 'bgPosition', l: 'Image position', t: 'select', o: ['center', 'top', 'bottom', 'left', 'right'] },
+    { k: 'bgRepeat', l: 'Image repetition', t: 'select', o: ['no-repeat', 'repeat', 'repeat-x', 'repeat-y'] },
     { k: 'font', l: 'Font', t: 'select', o: Object.keys(FONTS) }, { k: 'fontSize', l: 'Base size', t: 'num', min: 10, max: 28 },
     { k: 'maxWidth', l: 'Content width', t: 'num', min: 320, max: 1400 }, { k: 'padding', l: 'Page padding', t: 'num', min: 0, max: 80 }
   ];
@@ -399,7 +431,7 @@
         if (!src) return '';
         const al = ALIGN.includes(s.align) ? s.align : 'center';
         const shape = s.shape || '';
-        const br = shape === 'circle' ? '50%' : shape === 'rounded' ? '16px' : N(s.radius, 0, 60) + 'px';
+        const br = shape === 'circle' ? '50%' : shape === 'rounded' ? N(s.radius == null || s.radius === '' ? 16 : s.radius,0,60) + 'px' : N(s.radius, 0, 60) + 'px';
         const AR = { '1:1': '1/1', '4:3': '4/3', '16:9': '16/9', '3:4': '3/4' };
         const FILT = { grayscale: 'grayscale(1)', sepia: 'sepia(.8)', vivid: 'saturate(1.5) contrast(1.1)', faded: 'contrast(.85) brightness(1.1) saturate(.8)', blur: 'blur(2px)' };
         const ar = shape === 'circle' ? '1/1' : AR[s.aspect];
@@ -415,8 +447,8 @@
         const href = url(p.link);
         if (href) img = `<a href="${esc(href)}" target="_blank" rel="noopener" style="display:block;">${img}</a>`;
         const cap = String(p.caption || '').trim()
-          ? `<div style="margin-top:6px;font-size:13px;text-align:${al};${C(s.captionColor) ? 'color:' + s.captionColor + ';' : 'opacity:.75;'}">${multi(p.caption)}</div>` : '';
-        return `<div style="text-align:${al};margin:${mar(s)}px 0;"><div style="display:inline-block;width:${N(p.width || 100, 5, 100)}%;max-width:100%;vertical-align:top;text-align:${al};">${img}${cap}</div></div>`;
+          ? `<div style="margin-top:6px;font-size:${N(s.captionSize || 13,8,36)}px;font-family:${FONTS[s.font] || FONTS.sans};text-align:${al};${C(s.captionColor) ? 'color:' + s.captionColor + ';' : 'opacity:.75;'}">${multi(p.caption)}</div>` : '';
+        return `<div style="text-align:${al};margin:${mar(s)}px 0;"><div style="display:inline-block;width:${N(p.width || 100, 5, 100)}%;max-width:100%;vertical-align:top;text-align:${al};box-sizing:border-box;${esc(bgcss(s))}padding:${N(s.padding,0,80)}px;border-radius:${N(s.radius,0,60)}px;opacity:${N(s.cardOpacity == null || s.cardOpacity === "" ? 100 : s.cardOpacity,10,100)/100};">${img}${cap}</div></div>`;
       }
       case 'button': {
         const pad = N(s.padding == null ? 10 : s.padding, 0, 80);
@@ -436,7 +468,7 @@
         const uid = Number(window.USER_ID || (typeof USER_ID !== 'undefined' ? USER_ID : 0));
         const o = b.type === 'steam' ? wopts(s, p, '#4ade80', 'Recently played on Steam')
           : b.type === 'spotify' ? wopts(s, p, '#1db954', '') : wopts(s, p, '#4ade80', '');
-        const w = { steam: W_STEAM, spotify: W_SPOTIFY, music: W_MUSIC }[b.type](uid, o);
+        const w = { steam: W_STEAM, spotify: W_SPOTIFY, music: W_MUSIC }[b.type](uid + "-" + String(b.id || "").replace(/[^a-zA-Z0-9_-]/g, ""), o, uid);
         return `<div style="display:flex;justify-content:${FLEX[s.align] || 'flex-start'};margin:${mar(s)}px 0;">\n${w}\n</div>`;
       }
     }
@@ -570,6 +602,11 @@ ${root.children.map(renderBlock).join('\n')}
     });
     bar.appendChild(c);
   });
+
+  const backgroundBtn = el('button', 'rb-chip', 'Background');
+  backgroundBtn.type = 'button'; backgroundBtn.style.cursor = 'pointer';
+  backgroundBtn.addEventListener('click', () => { sel = 'page'; changed(); });
+  bar.appendChild(backgroundBtn);
 
   const hs = el('span'); hs.style.cssText = 'margin-left:auto;display:flex;gap:6px';
   const undoBtn = el('button', 'rb-chip', '↶ Undo'); undoBtn.type = 'button'; undoBtn.style.cursor = 'pointer'; undoBtn.setAttribute('aria-label', 'Undo');
@@ -816,6 +853,13 @@ ${root.children.map(renderBlock).join('\n')}
         const r = ratio(C(page.color) || '#e2e8f0', C(page.bg) || '#0f172a');
         return r < 4.5 ? 'Low contrast (' + r.toFixed(1) + ':1). Text may be hard to read. Pick colors that differ more in brightness.' : '';
       });
+      const reset = el('button', 'rb-btn', 'Reset background');
+      reset.type = 'button';
+      reset.addEventListener('click', () => {
+        Object.assign(page, { bg: defaultPage().bg, bg2: '', bgImage: '', bgSize: 'cover', bgPosition: 'center', bgRepeat: 'no-repeat' });
+        changed();
+      });
+      ins.appendChild(reset);
       PAGE_FIELDS.forEach(d => ins.appendChild(field(d, page)));
       return;
     }
